@@ -1,34 +1,4 @@
 # ------------------------------------------------------------------------------
-# VARIABLES & LOCALS
-# ------------------------------------------------------------------------------
-variable "aws_region" {
-  type        = string
-  default     = "us-west-2"
-  description = "Región de AWS donde se desplegará la infraestructura"
-}
-
-variable "cluster_name" {
-  type        = string
-  default     = "cloudops-bogota"
-  description = "Nombre del clúster EKS y prefijo de recursos"
-}
-
-variable "vpc_cidr" {
-  type        = string
-  default     = "10.0.0.0/16"
-  description = "Bloque CIDR principal para la VPC"
-}
-
-data "aws_availability_zones" "available" {
-  state = "available"
-}
-
-locals {
-  # Usamos las 2 primeras AZs disponibles en la región
-  azs = slice(data.aws_availability_zones.available.names, 0, 2)
-}
-
-# ------------------------------------------------------------------------------
 # 1. NETWORK (VPC, Subnets, IGW, NAT GW & Route Tables)
 # ------------------------------------------------------------------------------
 resource "aws_vpc" "main" {
@@ -314,8 +284,8 @@ resource "aws_eks_node_group" "main" {
 # RDS DATABASE RESOURCES
 # ------------------------------------------------------------------------------
 resource "aws_db_subnet_group" "rds" {
-  name        = "${var.cluster_name}-db-subnet-group"
-  subnet_ids  = aws_subnet.private[*].id
+  name       = "${var.cluster_name}-db-subnet-group"
+  subnet_ids = aws_subnet.private[*].id
 
   tags = {
     Name = "${var.cluster_name}-db-subnet-group"
@@ -335,7 +305,7 @@ resource "aws_security_group" "rds" {
     protocol        = "tcp"
     security_groups = [aws_security_group.nodes.id]
   }
-  
+
   egress {
     from_port   = 0
     to_port     = 0
