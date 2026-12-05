@@ -8,10 +8,9 @@ This repository contains the Infrastructure as Code (IaC) written in Terraform t
 
 The diagram below illustrates the AWS infrastructure topology provisioned by this repository, including Multi-AZ public/private subnets, NAT Gateways, Security Groups, and EKS components.
 
-graph TB
-    subgraph Internet["🌐 Internet"]
-        Users["Usuarios / Clientes"]
-    end
+```mermaid
+flowchart TB
+    Users(["🌐 Usuarios / Internet"])
 
     subgraph AWS["☁️ AWS Cloud (us-east-1)"]
         subgraph VPC["VPC (10.0.0.0/16)"]
@@ -21,12 +20,12 @@ graph TB
             subgraph AZ1["Availability Zone 1 (us-east-1a)"]
                 subgraph PubSub1["Subnet Pública 1 (10.0.0.0/24)"]
                     NAT1["NAT Gateway"]
-                    ELB_Pub["Public Load Balancers\n(kubernetes.io/role/elb)"]
+                    ELB_Pub["Public Load Balancers<br/>(kubernetes.io/role/elb)"]
                 end
 
                 subgraph PrivSub1["Subnet Privada 1 (10.0.10.0/24)"]
-                    Node1["Worker Node 1\n(t3.medium)"]
-                    ELB_Priv["Internal Load Balancers\n(kubernetes.io/role/internal-elb)"]
+                    Node1["Worker Node 1<br/>(t3.medium)"]
+                    ELB_Priv["Internal Load Balancers<br/>(kubernetes.io/role/internal-elb)"]
                 end
             end
 
@@ -36,27 +35,26 @@ graph TB
                 end
 
                 subgraph PrivSub2["Subnet Privada 2 (10.0.11.0/24)"]
-                    Node2["Worker Node 2\n(t3.medium)"]
+                    Node2["Worker Node 2<br/>(t3.medium)"]
                 end
             end
 
             subgraph SG_Zone["Security Groups"]
-                SG_Cluster["Cluster Security Group\n(Control Plane)"]
-                SG_Nodes["Node Security Group\n(Worker Nodes)"]
+                SG_Cluster["Cluster Security Group<br/>(Control Plane)"]
+                SG_Nodes["Node Security Group<br/>(Worker Nodes)"]
             end
 
             subgraph EKS_CP["EKS Managed Control Plane"]
-                EKS_API["EKS API Endpoint\n(Kubernetes Control Plane)"]
+                EKS_API["EKS API Endpoint<br/>(Kubernetes Control Plane)"]
             end
-
         end
 
         subgraph CloudWatch["CloudWatch Logs"]
-            LogGroup["/aws/eks/my-eks-cluster/cluster\n(Retention: 30 days)"]
+            LogGroup["/aws/eks/my-eks-cluster/cluster<br/>(Retention: 30 days)"]
         end
     end
 
-    %% Conexiones
+    %% Conexiones de Red
     Users --> IGW
     IGW <--> PubSub1
     IGW <--> PubSub2
@@ -65,15 +63,26 @@ graph TB
     Node1 -- "Egresos a Internet" --> NAT1
     Node2 -- "Egresos a Internet" --> NAT1
 
+    %% Conexiones EKS y Security Groups
     EKS_API <--> SG_Cluster
-    SG_Cluster <-->|TLS 443 / Ports 1025-65535| SG_Nodes
+    SG_Cluster <-- "TLS 443 / Ports 1025-65535" --> SG_Nodes
     SG_Nodes <--> Node1
     SG_Nodes <--> Node2
 
     Node1 <--> Node2
 
+    %% Observabilidad
     EKS_CP -- "Control Plane Logs" --> LogGroup
 
+    %% Estilos visuales AWS
+    classDef public fill:#e8f5e9,stroke:#2e7d32,stroke-width:1px;
+    classDef private fill:#e3f2fd,stroke:#1565c0,stroke-width:1px;
+    classDef awsManaged fill:#fff3e0,stroke:#ef6c00,stroke-width:1px;
+    
+    class PubSub1,PubSub2 public;
+    class PrivSub1,PrivSub2 private;
+    class EKS_CP,CloudWatch awsManaged;
+```
 
 🛠️ Components Included
 
